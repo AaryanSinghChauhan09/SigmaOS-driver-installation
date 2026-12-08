@@ -1,164 +1,95 @@
-//! SigmaOS-driver-installation — CLI over the persistent driver store.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-dkms — driver/module CLI.
 //!
-//! Commands:
-//!   driver add <id> <name> [kind] [detail]
-//!   driver list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_DRIVER_INSTALLATION_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/driver-installation.db`.
+//! Usage:
+//!   sigmaos-dkms list             # DKMS status
+//!   sigmaos-dkms rebuild-needed   # DKMS entries not installed
+//!   sigmaos-dkms info <module>    # modinfo for a module
+//!   sigmaos-dkms loaded           # /proc/modules loaded set
+//!   sigmaos-dkms lsmod <dir>      # module files in dir
 
-use std::path::PathBuf;
+use driver_installation as lib;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use driver_installation::{Driver, DriverInstallation, Event};
-
-fn fail(msg: impl std::fmt::Display) -> ExitCode {
-    eprintln!("sigmaos-driver-installation: {msg}");
-    ExitCode::FAILURE
-}
-
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-driver-installation [--store PATH] <command>\n\
-         \n\
-         commands:\n\
-         \x20 driver add <id> <name> [kind] [detail]\n\
-         \x20 driver list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
-    );
-    std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_DRIVER_INSTALLATION_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/driver-installation.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/driver-installation.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("driver-installation.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
-    }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match DriverInstallation::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "driver" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_driver(Driver {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str).unwrap_or("list") {
+        "list" | "status" => {
+            let entries = lib::dkms_status();
+            if entries.is_empty() {
+                println!("no DKMS entries (dkms not installed or no modules)");
             }
-            Some("list") => {
-                for it in store.drivers() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
+            for e in &entries {
+                println!(
+                    "{:<20} {:<10} {:<22} {}: {}",
+                    e.module, e.version, e.kernel, e.arch, e.status
+                );
             }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("drivers: {}", store.driver_count());
-            println!("events: {}", store.event_count());
+            println!(
+                "# {} entr{}(s)",
+                entries.len(),
+                if entries.len() == 1 { "y" } else { "ies" }
+            );
+            ExitCode::SUCCESS
         }
-        _ => usage(),
-    }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
+        "rebuild-needed" | "pending" => {
+            let entries = lib::dkms_status();
+            let n = lib::needs_rebuild(&entries);
+            for e in &n {
+                println!("{} {} ({})", e.module, e.version, e.status);
+            }
+            println!("# {} need rebuild", n.len());
+            ExitCode::SUCCESS
+        }
+        "info" => {
+            if args.len() < 3 {
+                return ExitCode::from(2);
+            }
+            match lib::module_info(&args[2]) {
+                Some(m) => {
+                    println!("name:        {}", m.name);
+                    println!("filename:    {}", m.filename);
+                    println!("version:     {}", m.version);
+                    println!("license:     {}", m.license);
+                    println!("description: {}", m.description);
+                    println!("author:      {}", m.author);
+                    println!("loaded:      {}", m.loaded);
+                    println!("used-by:     {}", m.used_by.join(", "));
+                    println!(
+                        "dkms:        {} {}",
+                        m.dkms_managed,
+                        m.dkms_status.unwrap_or_default()
+                    );
+                    ExitCode::SUCCESS
+                }
+                None => {
+                    eprintln!("modinfo failed for {}", args[2]);
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        "loaded" => {
+            let l = lib::loaded_modules();
+            println!("# {} loaded module(s)", l.len());
+            for (name, (uses, deps)) in l.iter().take(50) {
+                println!("{name} uses={uses} deps={}", deps.join(","));
+            }
+            ExitCode::SUCCESS
+        }
+        "lsmod" => {
+            if args.len() < 3 {
+                return ExitCode::from(2);
+            }
+            let ms = lib::modules_in_dir(std::path::Path::new(&args[2]));
+            for m in &ms {
+                println!("{m}");
+            }
+            println!("# {} module(s)", ms.len());
+            ExitCode::SUCCESS
+        }
+        _ => {
+            eprintln!("usage: sigmaos-dkms <list|rebuild-needed|info|loaded|lsmod>");
+            ExitCode::from(2)
         }
     }
-    ExitCode::SUCCESS
 }
