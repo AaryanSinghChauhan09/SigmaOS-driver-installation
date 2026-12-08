@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-driver-installation — kernel module & DKMS management.
 //!
 //! Wraps modinfo/lsmod/dkms to inventory installed modules,
