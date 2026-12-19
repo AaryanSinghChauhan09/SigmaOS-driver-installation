@@ -1,6 +1,6 @@
 ---
 name: sigmaos-driver-installation-maintenance
-description: Maintain SigmaOS-driver-installation (system): Driver Installation
+description: "Maintain SigmaOS-driver-installation (system): Driver Installation"
 ---
 
 # SigmaOS-driver-installation Maintenance & Parity Skill
