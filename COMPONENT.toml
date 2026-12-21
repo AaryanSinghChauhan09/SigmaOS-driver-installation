@@ -7,7 +7,7 @@ description = "Driver Installation"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-driver-installation"]
 depends_on = []
 
 [maturity]
