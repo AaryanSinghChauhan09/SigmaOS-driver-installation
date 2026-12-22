@@ -1,10 +1,10 @@
 # SigmaOS-driver-installation
 
-Driver Installation
+Kernel module & DKMS management.
 
 ## Overview
 
-`SigmaOS-driver-installation` — Driver Installation. It follows the fleet-wide
+`SigmaOS-driver-installation` — Kernel module & DKMS management.. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

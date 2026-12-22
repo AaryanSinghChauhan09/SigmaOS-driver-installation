@@ -1,6 +1,6 @@
 # SigmaOS-driver-installation
 
-- **Description:** Driver Installation
+- **Description:** Kernel module & DKMS management.
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~358 non-empty LOC
 - **Tests:** `tests/` present

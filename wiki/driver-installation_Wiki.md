@@ -1,6 +1,6 @@
 # SigmaOS-driver-installation Component Wiki
 
-Driver Installation
+Kernel module & DKMS management.
 
 ## Component contract
 

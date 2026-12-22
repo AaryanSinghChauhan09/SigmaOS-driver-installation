@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Driver Installation
+- **Description:** Kernel module & DKMS management.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-driver-installation` · Version `0.1.0` · Kind `installer` · Category `Installer`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
