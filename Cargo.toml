@@ -3,7 +3,7 @@ name = "SigmaOS-driver-installation"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS driver-installation component - installer"
+description = "Kernel module & DKMS management."
 
 [lib]
 name = "driver_installation"
