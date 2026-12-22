@@ -4,7 +4,7 @@ Driver Installation
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-driver-installation`
 - **Maturity:** Implemented
 - **Language:** rust
 
