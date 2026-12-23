@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-driver-installation` code, tests, man
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "component" |
+| **Provides** | "sigmaos-driver-installation" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
