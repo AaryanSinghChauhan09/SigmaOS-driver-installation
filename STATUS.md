@@ -63,6 +63,14 @@ Architectural and reliability patterns inspired by mature open-source components
 2. Add QEMU/OVMF hardware-in-the-loop and fault-injection tests covering corrupted metadata and partial-write recovery.
 3. Integrate cleanly with `SigmaOS-system` and `SigmaOS-ISO` boot profiles for end-to-end verified boot.
 
+### Debian-Track Readiness (Debian/Mint-style stability)
+
+1. **Debian driver flow** — on trixie, drivers arrive via `linux-firmware`,
+   `firmware-linux-nonfree`-style suites, and `fwupd`; align install
+   planning with apt packaging rather than Arch-only flows.
+2. **Verification** — driver detection/install paths should be smoke-
+   tested in the Debian live image where hardware permits.
+
 <!-- sigmaos-whats-next:begin -->
 
 ## What's next
